@@ -1,17 +1,21 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { NAV_ITEMS } from '@/data/portfolio';
+import { ResumeLink } from './ResumeLink';
 import { useThemeContext } from './ThemeProvider';
 
 const MOBILE_BREAKPOINT = 980;
-const RESUME_TOAST_MESSAGE = 'Resume PDF attachment is configured for the next release.';
+const NAV_IDS = new Set<string>(NAV_ITEMS.map((item) => item.id));
 
 export function Navbar() {
-  const { theme, toggleTheme, showToast } = useThemeContext();
+  const { theme, toggleTheme } = useThemeContext();
   const [activeId, setActiveId] = useState<string>('home');
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [indicator, setIndicator] = useState({ x: 0, width: 0 });
   const menuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const sections = document.querySelectorAll('main section[id]');
@@ -19,11 +23,17 @@ export function Navbar() {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setActiveId(entry.target.id);
-          }
-        });
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (!visible) return;
+
+        const id = visible.target.id;
+        if (id === 'education') {
+          setActiveId('about');
+          return;
+        }
+        if (NAV_IDS.has(id)) setActiveId(id);
       },
       {
         rootMargin: '-35% 0px -55% 0px',
@@ -35,11 +45,81 @@ export function Navbar() {
     return () => observer.disconnect();
   }, []);
 
+  const measureIndicator = useCallback(() => {
+    const list = listRef.current;
+    if (!list || list.getClientRects().length === 0) return;
+
+    const active = list.querySelector<HTMLElement>('.nav-link.is-active');
+    if (!active) {
+      setIndicator({ x: 0, width: 0 });
+      return;
+    }
+
+    const listRect = list.getBoundingClientRect();
+    const rect = active.getBoundingClientRect();
+    const inset = 12;
+    setIndicator({
+      x: rect.left - listRect.left + inset,
+      width: Math.max(rect.width - inset * 2, 8),
+    });
+  }, []);
+
+  useEffect(() => {
+    measureIndicator();
+    const list = listRef.current;
+    if (!list) return;
+
+    const observer = new ResizeObserver(measureIndicator);
+    observer.observe(list);
+    window.addEventListener('resize', measureIndicator);
+    const fonts = document.fonts;
+    fonts?.ready.then(measureIndicator).catch(() => undefined);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measureIndicator);
+    };
+  }, [measureIndicator, activeId]);
+
+  useEffect(() => {
+    document.body.classList.toggle('nav-open', mobileOpen);
+    return () => document.body.classList.remove('nav-open');
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const drawer = drawerRef.current;
+    const focusable = drawer?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])');
+    focusable?.[0]?.focus();
+  }, [mobileOpen]);
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && mobileOpen) {
+      if (!mobileOpen) return;
+
+      if (event.key === 'Escape') {
         setMobileOpen(false);
         menuBtnRef.current?.focus();
+        return;
+      }
+
+      if (event.key !== 'Tab') return;
+      const drawer = drawerRef.current;
+      const focusable = drawer
+        ? Array.from(drawer.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'))
+        : [];
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+
+      if (event.shiftKey && active === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
       }
     }
 
@@ -70,7 +150,14 @@ export function Navbar() {
         </a>
 
         <nav className="primary-nav" id="primary-nav" aria-label="Primary Navigation">
-          <ul className="nav-list">
+          <ul
+            className="nav-list"
+            ref={listRef}
+            style={{
+              ['--nav-x' as string]: `${indicator.x}px`,
+              ['--nav-w' as string]: `${indicator.width}px`,
+            }}
+          >
             {NAV_ITEMS.map((item) => {
               const isActive = activeId === item.id;
               return (
@@ -85,6 +172,7 @@ export function Navbar() {
                 </li>
               );
             })}
+            <li className="nav-indicator" aria-hidden="true" />
           </ul>
         </nav>
 
@@ -136,11 +224,7 @@ export function Navbar() {
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="btn btn-sm btn-outline resume-trigger"
-            onClick={() => showToast(RESUME_TOAST_MESSAGE)}
-          >
+          <ResumeLink className="btn btn-sm btn-outline resume-trigger">
             <span>Resume</span>
             <svg
               width="14"
@@ -156,7 +240,7 @@ export function Navbar() {
               <path d="M7 17 17 7" />
               <path d="M7 7h10v10" />
             </svg>
-          </button>
+          </ResumeLink>
 
           <button
             ref={menuBtnRef}
@@ -176,7 +260,15 @@ export function Navbar() {
         </div>
       </div>
 
-      <div className="mobile-drawer" id="mobile-drawer" hidden={!mobileOpen}>
+      <div
+        className="mobile-drawer"
+        id="mobile-drawer"
+        ref={drawerRef}
+        hidden={!mobileOpen}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation menu"
+      >
         <nav aria-label="Mobile Navigation">
           <ul className="mobile-nav-list">
             {NAV_ITEMS.map((item) => {
@@ -196,16 +288,12 @@ export function Navbar() {
             })}
           </ul>
           <div className="mobile-drawer-footer">
-            <button
-              type="button"
+            <ResumeLink
               className="btn btn-outline btn-full resume-trigger"
-              onClick={() => {
-                setMobileOpen(false);
-                showToast(RESUME_TOAST_MESSAGE);
-              }}
+              onClick={() => setMobileOpen(false)}
             >
               <span>Download Resume</span>
-            </button>
+            </ResumeLink>
           </div>
         </nav>
       </div>

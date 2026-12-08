@@ -10,7 +10,7 @@ export function EducationSection() {
             Academic Foundation
           </h2>
           <p className="aside-note">
-            Building theoretical depth alongside hands-on engineering practice.
+            Coursework at KL University, next to the projects further down the page.
           </p>
         </div>
 

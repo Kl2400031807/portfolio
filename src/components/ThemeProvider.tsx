@@ -24,6 +24,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>('dark');
+  const [themeReady, setThemeReady] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,15 +33,32 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     if (initial === 'light' || initial === 'dark') {
       setTheme(initial);
     }
+    setThemeReady(true);
   }, []);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    if (!themeReady) return;
+
+    const root = document.documentElement;
+    const previous = root.getAttribute('data-theme');
+    let timer = 0;
+
+    if (previous && previous !== theme) {
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce) {
+        root.classList.add('theme-animating');
+        timer = window.setTimeout(() => root.classList.remove('theme-animating'), 320);
+      }
+      root.setAttribute('data-theme', theme);
+    }
+
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
       themeMeta.setAttribute('content', theme === 'light' ? '#f8fafc' : '#080c12');
     }
-  }, [theme]);
+
+    return () => window.clearTimeout(timer);
+  }, [theme, themeReady]);
 
   useEffect(() => {
     return () => {

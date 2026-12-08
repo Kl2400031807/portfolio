@@ -1,7 +1,26 @@
 import type { Metadata, Viewport } from 'next';
+import { Analytics } from '@vercel/analytics/next';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
+import { PointerField } from '@/components/PointerField';
 import { ThemeProvider } from '@/components/ThemeProvider';
+import { PROFILE_LINKS } from '@/data/portfolio';
 import './globals.css';
+
+const pageTitle = 'Datla Akshaya — Computer Science Student and Full-Stack Developer';
+const pageDescription =
+  'Datla Akshaya is a third-year B.Tech Computer Science student at KL University. This portfolio covers full-stack projects in Java and Spring Boot, coursework, and coding profiles.';
+
+const personJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Datla Akshaya',
+  jobTitle: 'Computer Science Student',
+  affiliation: {
+    '@type': 'CollegeOrUniversity',
+    name: 'KL University',
+  },
+  sameAs: PROFILE_LINKS.map((profile) => profile.href),
+};
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ['latin'],
@@ -25,9 +44,27 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Datla Akshaya — Full Stack Developer',
-  description:
-    'Datla Akshaya — Full Stack Developer and B.Tech Computer Science student at KL University. Building intuitive web experiences and scalable backend systems.',
+  title: pageTitle,
+  description: pageDescription,
+  applicationName: 'Datla Akshaya',
+  authors: [{ name: 'Datla Akshaya' }],
+  creator: 'Datla Akshaya',
+  openGraph: {
+    title: pageTitle,
+    description: pageDescription,
+    type: 'website',
+    locale: 'en_IN',
+    siteName: 'Datla Akshaya',
+  },
+  twitter: {
+    card: 'summary',
+    title: pageTitle,
+    description: pageDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export const viewport: Viewport = {
@@ -65,7 +102,15 @@ export default function RootLayout({
           Skip to main content
         </a>
         <div className="ambient-grid" aria-hidden="true" />
-        <ThemeProvider>{children}</ThemeProvider>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
+        />
+        <ThemeProvider>
+          <PointerField />
+          {children}
+        </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );

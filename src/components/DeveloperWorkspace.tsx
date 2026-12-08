@@ -35,7 +35,10 @@ const LINE_NUMBERS = Array.from({ length: 14 }, (_, idx) => idx + 1);
 
 export function DeveloperWorkspace() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('profile');
-  const [entries, setEntries] = useState<TerminalEntry[]>(INITIAL_ENTRIES);
+  const [introEntries, setIntroEntries] = useState<TerminalEntry[]>([]);
+  const [liveCommand, setLiveCommand] = useState('');
+  const [introDone, setIntroDone] = useState(false);
+  const [entries, setEntries] = useState<TerminalEntry[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [showHint, setShowHint] = useState(true);
   const nextIdRef = useRef(INITIAL_ENTRIES.length + 1);
@@ -43,10 +46,56 @@ export function DeveloperWorkspace() {
   const outputRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (activeTab === 'terminal') {
+    if (activeTab !== 'terminal' || introDone) return;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      setIntroEntries(INITIAL_ENTRIES);
+      setLiveCommand('');
+      setIntroDone(true);
+      return;
+    }
+
+    let cancelled = false;
+    let entryIndex = introEntries.length;
+    let charIndex = 0;
+    let timer = 0;
+
+    const tick = () => {
+      if (cancelled) return;
+      const entry = INITIAL_ENTRIES[entryIndex];
+      if (!entry) {
+        setLiveCommand('');
+        setIntroDone(true);
+        return;
+      }
+
+      if (charIndex <= entry.command.length) {
+        setLiveCommand(entry.command.slice(0, charIndex));
+        charIndex += 1;
+        timer = window.setTimeout(tick, charIndex === 1 ? 220 : 42);
+        return;
+      }
+
+      setIntroEntries((prev) => (prev.some((item) => item.id === entry.id) ? prev : [...prev, entry]));
+      setLiveCommand('');
+      entryIndex += 1;
+      charIndex = 0;
+      timer = window.setTimeout(tick, 340);
+    };
+
+    timer = window.setTimeout(tick, 160);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeTab, introDone, introEntries.length]);
+
+  useEffect(() => {
+    if (activeTab === 'terminal' && introDone) {
       inputRef.current?.focus();
     }
-  }, [activeTab]);
+  }, [activeTab, introDone]);
 
   useEffect(() => {
     if (outputRef.current) {
@@ -60,6 +109,8 @@ export function DeveloperWorkspace() {
 
     if (cmd === 'clear') {
       setEntries([]);
+      setIntroEntries([]);
+      setLiveCommand('');
       setShowHint(false);
       return;
     }
@@ -169,7 +220,23 @@ export function DeveloperWorkspace() {
           hidden={!isTerminal}
         >
           <div className="terminal-body">
-            <div className="terminal-output" ref={outputRef} aria-live="polite">
+            <div className="terminal-output" ref={outputRef} aria-live={introDone ? 'polite' : 'off'}>
+              {introEntries.map((entry) => (
+                <div key={entry.id}>
+                  <p className="term-line">
+                    <span className="term-prompt">akshaya@klu:~$</span>
+                    {entry.command}
+                  </p>
+                  <p className="term-result">{entry.result}</p>
+                </div>
+              ))}
+              {!introDone && liveCommand ? (
+                <p className="term-line">
+                  <span className="term-prompt">akshaya@klu:~$</span>
+                  {liveCommand}
+                  <span className="term-caret" aria-hidden="true" />
+                </p>
+              ) : null}
               {entries.map((entry) => (
                 <div key={entry.id}>
                   <p className="term-line">
@@ -179,7 +246,7 @@ export function DeveloperWorkspace() {
                   <p className="term-result">{entry.result}</p>
                 </div>
               ))}
-              {showHint ? (
+              {introDone && showHint ? (
                 <p className="term-hint">
                   Type{' '}
                   <button
@@ -227,8 +294,9 @@ export function DeveloperWorkspace() {
                 id="terminal-cmd"
                 type="text"
                 className="terminal-input"
-                placeholder="enter command (help)"
+                placeholder={introDone ? 'enter command (help)' : 'starting session...'}
                 spellCheck={false}
+                disabled={!introDone}
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
               />

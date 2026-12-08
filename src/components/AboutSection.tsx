@@ -1,4 +1,4 @@
-import { ABOUT_PILLARS, ABOUT_SPECS } from '@/data/portfolio';
+import { ABOUT_PILLARS, ABOUT_SPECS, INTERESTS } from '@/data/portfolio';
 
 export function AboutSection() {
   return (
@@ -7,7 +7,7 @@ export function AboutSection() {
         <div className="editorial-aside">
           <span className="section-index">01 / ABOUT</span>
           <h2 className="section-title" id="about-heading">
-            Engineering with clarity from interface to infrastructure.
+            I build software from the screen down to the database.
           </h2>
           <dl className="spec-ledger">
             {ABOUT_SPECS.map((spec) => (
@@ -46,6 +46,19 @@ export function AboutSection() {
                 </div>
               </article>
             ))}
+          </div>
+
+          <div className="interests-block" aria-labelledby="interests-heading">
+            <h3 className="detail-heading" id="interests-heading">
+              Technical Interests
+            </h3>
+            <ul className="interests-list">
+              {INTERESTS.map((interest) => (
+                <li className="interest-item" key={interest}>
+                  {interest}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </div>

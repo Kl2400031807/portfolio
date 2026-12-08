@@ -142,11 +142,8 @@ export function Navbar() {
   return (
     <header className="site-header" id="site-header">
       <div className="container header-inner">
-        <a href="#home" className="brand-mark" aria-label="Datla Akshaya Home">
-          <span className="brand-glyph" aria-hidden="true">
-            ~/
-          </span>
-          <span className="brand-name">datla.akshaya</span>
+        <a href="#home" className="brand-mark" aria-label="Datla Akshaya, home">
+          <span className="brand-name">Datla Akshaya</span>
         </a>
 
         <nav className="primary-nav" id="primary-nav" aria-label="Primary Navigation">

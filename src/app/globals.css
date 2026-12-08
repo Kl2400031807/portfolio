@@ -332,8 +332,12 @@ html[data-theme='light'] .icon-sun {
   top: var(--header-height);
   left: 0;
   right: 0;
+  max-height: calc(100dvh - var(--header-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-strong);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
   padding: 1rem clamp(1.25rem, 4vw, 2.5rem) 1.5rem;
   z-index: 95;
 }
@@ -434,8 +438,8 @@ html[data-theme='light'] .icon-sun {
    ========================================================================== */
 
 .hero-section {
-  padding-top: clamp(3.5rem, 8vh, 6rem);
-  padding-bottom: clamp(4rem, 9vh, 6.5rem);
+  padding-top: clamp(2.5rem, 7vh, 5.75rem);
+  padding-bottom: clamp(3rem, 8vh, 6.25rem);
   border-bottom: 1px solid var(--border-hairline);
 }
 
@@ -748,6 +752,8 @@ html[data-theme='light'] .icon-sun {
 }
 
 .terminal-input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   background: transparent;
   border: none;
@@ -1163,8 +1169,24 @@ html[data-theme='light'] .icon-sun {
 }
 
 /* ==========================================================================
-   Responsive Breakpoints (Tablet & Mobile)
+   Responsive Breakpoints (Laptop, Tablet & Mobile)
    ========================================================================== */
+
+@media (max-width: 1120px) {
+  .header-inner {
+    gap: 1rem;
+  }
+
+  .nav-link {
+    padding: 0.4rem 0.52rem;
+    font-size: 0.84rem;
+  }
+
+  .nav-link.is-active::after {
+    left: 0.52rem;
+    right: 0.52rem;
+  }
+}
 
 @media (max-width: 980px) {
   .primary-nav {
@@ -1183,6 +1205,16 @@ html[data-theme='light'] .icon-sun {
   .editorial-aside {
     position: static;
   }
+
+  .aside-note {
+    max-width: 58ch;
+  }
+
+  .spec-ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2rem;
+  }
 }
 
 @media (max-width: 680px) {
@@ -1190,11 +1222,27 @@ html[data-theme='light'] .icon-sun {
     display: none;
   }
 
+  .theme-toggle,
+  .mobile-menu-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .mobile-nav-link {
+    padding: 0.78rem 0.35rem;
+    min-height: 44px;
+  }
+
   .hero-actions {
     flex-direction: column;
     align-items: stretch;
   }
 
+  .hero-actions .btn {
+    min-height: 44px;
+  }
+
+  .spec-ledger,
   .edu-details,
   .scaffold-grid-2,
   .scaffold-row {
@@ -1213,6 +1261,70 @@ html[data-theme='light'] .icon-sun {
   .ws-tab {
     padding: 0 0.55rem;
     font-size: 0.72rem;
+  }
+
+  .code-editor {
+    grid-template-columns: 32px minmax(0, 1fr);
+    padding: 1rem 0.75rem 1rem 0;
+    font-size: clamp(0.68rem, 2.2vw, 0.8rem);
+  }
+
+  .line-numbers {
+    padding-right: 0.6rem;
+    font-size: 0.68rem;
+  }
+
+  .terminal-body {
+    padding: 0.85rem 0.9rem;
+    font-size: 0.75rem;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .toast-region {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+  }
+
+  .status-toast {
+    max-width: none;
+    width: 100%;
+  }
+}
+
+@media (max-width: 440px) {
+  .chrome-controls {
+    display: none;
+  }
+
+  .workspace-tabs {
+    margin-left: 0;
+  }
+
+  .hero-meta-row {
+    gap: 0.45rem 0.6rem;
+  }
+
+  .meta-divider {
+    display: none;
+  }
+
+  .spec-row {
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+  }
+
+  .spec-row dd {
+    text-align: left;
+  }
+
+  .pillar-item {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 0.75rem;
   }
 }
 
